@@ -309,61 +309,9 @@ class BoxobanGame:
                         # This is a simple corner, and the box is not on a target.
                         return True
 
-                    # Frozen Against a Wall Deadlock
+                    # 2x2 Box Deadlock
                     height = board.shape[0]
                     width = board.shape[1]
-
-                    # Rule 1: Vertical Wall Freeze (North or South wall)
-                    if is_wall(r - 1, c) or is_wall(r + 1, c): # Box is against a North or South wall
-                        can_move_out_vertical = False
-                        # Scan Left
-                        temp_c = c
-                        while temp_c - 1 >= 0 and board[r, temp_c - 1] != self.ORD_WALL:
-                            if (r, temp_c - 1) in self._targets:
-                                can_move_out_vertical = True; break
-                            if board[r, temp_c - 1] == self.ORD_BOX: # Blocked by another box
-                                break
-                            temp_c -= 1
-
-                        if not can_move_out_vertical:
-                            # Scan Right
-                            temp_c = c
-                            while temp_c + 1 < width and board[r, temp_c + 1] != self.ORD_WALL:
-                                if (r, temp_c + 1) in self._targets:
-                                    can_move_out_vertical = True; break
-                                if board[r, temp_c + 1] == self.ORD_BOX: # Blocked by another box
-                                    break
-                                temp_c += 1
-
-                        if not can_move_out_vertical:
-                            return True # Deadlock: Frozen against N/S wall
-
-                    # Rule 2: Horizontal Wall Freeze (West or East wall)
-                    if is_wall(r, c - 1) or is_wall(r, c + 1): # Box is against a West or East wall
-                        can_move_out_horizontal = False
-                        # Scan Up
-                        temp_r = r
-                        while temp_r - 1 >= 0 and board[temp_r - 1, c] != self.ORD_WALL:
-                            if (temp_r - 1, c) in self._targets:
-                                can_move_out_horizontal = True; break
-                            if board[temp_r - 1, c] == self.ORD_BOX: # Blocked by another box
-                                break
-                            temp_r -= 1
-
-                        if not can_move_out_horizontal:
-                            # Scan Down
-                            temp_r = r
-                            while temp_r + 1 < height and board[temp_r + 1, c] != self.ORD_WALL:
-                                if (temp_r + 1, c) in self._targets:
-                                    can_move_out_horizontal = True; break
-                                if board[temp_r + 1, c] == self.ORD_BOX: # Blocked by another box
-                                    break
-                                temp_r += 1
-
-                        if not can_move_out_horizontal:
-                            return True # Deadlock: Frozen against E/W wall
-
-                    # 2x2 Box Deadlock
                     # Current position (r,c) is a box. Check its neighbors.
                     # Need to ensure neighbors are within bounds before checking type.
                     if (r + 1 < height and c + 1 < width and # Check bounds for all 4 cells
