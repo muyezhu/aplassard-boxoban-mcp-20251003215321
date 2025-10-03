@@ -195,3 +195,7 @@ class GameInterface:
 
             print("|" + "|".join(formatted_row_parts) + "|")
             print(horizontal_border)
+
+    def get_valid_moves(self) -> list[str]:
+        """Return the list of valid moves available in the current game state."""
+        return self.game.get_valid_moves()

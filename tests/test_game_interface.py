@@ -154,6 +154,13 @@ class TestGameInterface(unittest.TestCase):
         expected_dict_after = {"current_game_state": expected_state_after_move}
         self.assertEqual(self.simple_interface.return_game_state(), expected_dict_after)
 
+    def test_get_valid_moves(self):
+        """GameInterface.get_valid_moves should proxy to the underlying game."""
+        self.assertEqual(
+            self.simple_interface.get_valid_moves(),
+            self.simple_game.get_valid_moves()
+        )
+
     # --- Tests for get_heuristic_score ---
 
     def test_get_heuristic_score_standard_case(self):
@@ -204,7 +211,7 @@ class TestGameInterface(unittest.TestCase):
         # Game state becomes: "## \n@.#\n## "
         # pretty_print_game_state uses len(rows[0]) for num_cols, so 3.
         board_string = "##\n@.#\n##"
-        game = BoxobanGame(board_string_input=board_string) # Use board_string_input
+        game = BoxobanGame(board_string)
         interface = GameInterface(game)
 
         expected_output_lines = [
