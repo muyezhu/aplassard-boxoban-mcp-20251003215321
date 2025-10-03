@@ -1,3 +1,4 @@
+import math
 import unittest
 import json # Though direct json output isn't being tested for structure yet, good to have if needed.
 from src.boxoban_mcp.game import BoxobanGame
@@ -14,6 +15,9 @@ SIMPLE_BOARD_STR = "####\n#@.#\n####"
 # #@$ .#  (Player at (1,1), Box at (1,2), Empty at (1,3), Target at (1,4))
 # #####
 ACTION_TEST_BOARD_STR = "#####\n#@$ .#\n#####"
+
+# Board with more boxes than targets to ensure heuristic identifies impossible states.
+UNBALANCED_BOARD_STR = "#####\n#@$$#\n#####"
 
 class TestGameInterface(unittest.TestCase):
 
@@ -162,6 +166,22 @@ class TestGameInterface(unittest.TestCase):
         expected_state_after_move = "####\n# +#\n####"
         expected_dict_after = {"current_game_state": expected_state_after_move}
         self.assertEqual(self.simple_interface.return_game_state(), expected_dict_after)
+
+    def test_get_heuristic_score_single_box(self):
+        """The heuristic should equal the Manhattan distance to the target."""
+        self.assertEqual(self.action_interface.get_heuristic_score(), 2)
+
+    def test_get_heuristic_score_when_solved(self):
+        """A solved board should have a heuristic score of zero."""
+        self.action_interface.take_action('right')
+        self.action_interface.take_action('right')
+        self.assertEqual(self.action_interface.get_heuristic_score(), 0)
+
+    def test_get_heuristic_score_insufficient_goals(self):
+        """If there are fewer goals than boxes, the heuristic should be infinite."""
+        unbalanced_game = BoxobanGame.load_game_from_string(UNBALANCED_BOARD_STR)
+        unbalanced_interface = GameInterface(unbalanced_game)
+        self.assertEqual(unbalanced_interface.get_heuristic_score(), math.inf)
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,4 +1,6 @@
 import json
+import math
+from functools import lru_cache
 from .game import BoxobanGame
 
 class GameInterface:
@@ -90,3 +92,54 @@ class GameInterface:
         return {
             "current_game_state": self.game.get_game_state()
         }
+
+    def get_heuristic_score(self) -> float:
+        """Return a heuristic estimate of the remaining cost to solve the game.
+
+        The heuristic is the minimum possible sum of Manhattan distances between
+        each box and a unique goal square. It ignores walls and the player's
+        position, so it is optimistic but computationally inexpensive.
+
+        Returns:
+            float: The summed Manhattan distance for the optimal assignment of
+                boxes to goals. Returns ``math.inf`` if the position is
+                unsolvable because there are more boxes than goals.
+        """
+
+        boxes: list[tuple[int, int]] = []
+        for r, row in enumerate(self.game.board):
+            for c, char in enumerate(row):
+                if char == self.game.BOX:
+                    boxes.append((r, c))
+
+        if not boxes:
+            return 0
+
+        goals = list(self.game._targets)
+        if len(goals) < len(boxes):
+            return math.inf
+
+        # Pre-compute Manhattan distances between every box and every goal.
+        distance_matrix = [
+            [abs(box_r - goal_r) + abs(box_c - goal_c) for goal_r, goal_c in goals]
+            for box_r, box_c in boxes
+        ]
+
+        @lru_cache(maxsize=None)
+        def assign(box_index: int, used_goal_mask: int) -> float:
+            if box_index == len(boxes):
+                return 0
+
+            best = math.inf
+            for goal_index in range(len(goals)):
+                if used_goal_mask & (1 << goal_index):
+                    continue
+
+                cost = distance_matrix[box_index][goal_index] + assign(
+                    box_index + 1, used_goal_mask | (1 << goal_index)
+                )
+                if cost < best:
+                    best = cost
+            return best
+
+        return assign(0, 0)
