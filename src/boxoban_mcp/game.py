@@ -193,7 +193,7 @@ class BoxobanGame:
         return temp_board, (nr, nc) # Return new player position as tuple
 
     def get_valid_moves(self):
-        candidate_moves = []
+        candidate_moves: list[tuple[str, tuple[int, int] | None]] = []
         r_player, c_player = self.player_pos # player_pos is now a tuple (r,c)
 
         for move_name, (dr, dc) in self.ACTION_MAP.items():
@@ -204,6 +204,7 @@ class BoxobanGame:
                 continue
 
             char_at_new_pos_ord = self.board[nr, nc]
+            pushed_box_new_pos: tuple[int, int] | None = None
 
             if char_at_new_pos_ord == self.ORD_WALL:
                 continue
@@ -217,17 +218,23 @@ class BoxobanGame:
                 if char_behind_box_ord == self.ORD_WALL or char_behind_box_ord == self.ORD_BOX:
                     continue
 
-            candidate_moves.append(move_name)
+                pushed_box_new_pos = (bnr, bnc)
+
+            candidate_moves.append((move_name, pushed_box_new_pos))
 
         final_valid_moves = []
-        for move_name in candidate_moves:
+        for move_name, pushed_box_new_pos in candidate_moves:
             # temp_player_pos is already a tuple, so no need to list() it.
             # self.player_pos is also a tuple.
             temp_board = self.board.copy() # Use NumPy's copy method for arrays
 
             simulated_board, _ = self._simulate_move_on_temp_board(temp_board, self.player_pos, move_name)
 
-            is_resulting_deadlock = self._is_deadlock(simulated_board)
+            if pushed_box_new_pos is None:
+                is_resulting_deadlock = False
+            else:
+                is_resulting_deadlock = self._is_deadlock(simulated_board, [pushed_box_new_pos])
+
             if not is_resulting_deadlock:
                 final_valid_moves.append(move_name)
 
@@ -285,7 +292,7 @@ class BoxobanGame:
                     return False # A box is on a non-target square
         return True
 
-    def _is_deadlock(self, board: np.ndarray): # board parameter is a NumPy array
+    def _is_deadlock(self, board: np.ndarray, boxes_to_check: list[tuple[int, int]] | None = None): # board parameter is a NumPy array
         # Helper function to check if a position is a wall
         def is_wall(r, c):
             # Check array bounds first
@@ -293,13 +300,21 @@ class BoxobanGame:
                 return True # Out of bounds is like a wall
             return board[r, c] == self.ORD_WALL # Compare with ORD_WALL
 
-        for r in range(board.shape[0]):
-            for c in range(board.shape[1]):
-                if board[r, c] == self.ORD_BOX: # Compare with ORD_BOX
-                    # If the box is on a target, it's not a deadlock from this box's perspective
-                    if (r, c) in self._targets:
-                        continue
+        if boxes_to_check is None:
+            coords_to_evaluate = [
+                (r, c)
+                for r in range(board.shape[0])
+                for c in range(board.shape[1])
+                if board[r, c] == self.ORD_BOX
+            ]
+        else:
+            coords_to_evaluate = [coord for coord in boxes_to_check if board[coord] == self.ORD_BOX]
 
+        for r, c in coords_to_evaluate:
+            if (r, c) in self._targets:
+                continue
+            if board[r, c] == self.ORD_BOX: # Compare with ORD_BOX
+                    # If the box is on a target, it's not a deadlock from this box's perspective
                     # Simple Corner Deadlock: Box in a corner formed by two walls
                     # Check corners: (Up, Left), (Up, Right), (Down, Left), (Down, Right)
                     if (is_wall(r - 1, c) and is_wall(r, c - 1)) or \
