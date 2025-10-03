@@ -1,7 +1,14 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "boxoban-mcp"
 version = "0.1.0"
-description = "Add your description here"
+description = "A Python class to load and interact with Boxoban puzzles."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
