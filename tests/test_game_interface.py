@@ -163,5 +163,45 @@ class TestGameInterface(unittest.TestCase):
         expected_dict_after = {"current_game_state": expected_state_after_move}
         self.assertEqual(self.simple_interface.return_game_state(), expected_dict_after)
 
+    def test_get_heuristic_score(self):
+        """Test get_heuristic_score method."""
+        # Test 1: Simple board with no boxes (game solved)
+        self.assertEqual(self.simple_interface.get_heuristic_score(), 0)
+        
+        # Test 2: Board with box not on goal
+        # Using action_interface: "#####\n#@$ .#\n#####"
+        # Box at (1,2), Goal at (1,4), distance = |1-1| + |2-4| = 2
+        self.assertEqual(self.action_interface.get_heuristic_score(), 2)
+        
+        # Test 3: After pushing box to goal
+        self.action_interface.take_action('right')  # Push box from (1,2) to (1,3)
+        self.action_interface.take_action('right')  # Push box from (1,3) to (1,4) - on goal
+        # Now box is on goal, score should be 0
+        self.assertEqual(self.action_interface.get_heuristic_score(), 0)
+        
+        # Test 4: Complex board with multiple boxes
+        complex_board = "#######\n#. . .#\n# $ $ #\n# $   #\n#  @  #\n#######"
+        complex_game = BoxobanGame.load_game_from_string(complex_board)
+        complex_interface = GameInterface(complex_game)
+        # 3 boxes at (2,2), (2,4), (3,2) and 3 goals at (1,1), (1,3), (1,5)
+        # This tests the optimal assignment algorithm
+        score = complex_interface.get_heuristic_score()
+        self.assertIsInstance(score, int)
+        self.assertGreater(score, 0)  # Should be positive since boxes aren't on goals
+        
+        # Test 5: Board with box already on goal
+        box_on_goal_board = "#####\n#*  @#\n#####"
+        box_on_goal_game = BoxobanGame.load_game_from_string(box_on_goal_board)
+        box_on_goal_interface = GameInterface(box_on_goal_game)
+        # Box at (1,1) on goal at (1,1), distance = 0
+        self.assertEqual(box_on_goal_interface.get_heuristic_score(), 0)
+        
+        # Test 6: More boxes than goals (impossible state)
+        impossible_board = "#####\n#$$@#\n#. ##\n#####"
+        impossible_game = BoxobanGame.load_game_from_string(impossible_board)
+        impossible_interface = GameInterface(impossible_game)
+        # 2 boxes but only 1 goal
+        self.assertEqual(impossible_interface.get_heuristic_score(), float('inf'))
+
 if __name__ == '__main__':
     unittest.main()
