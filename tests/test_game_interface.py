@@ -189,6 +189,16 @@ class TestGameInterface(unittest.TestCase):
         self.assertEqual(interface.get_heuristic_score(), float('inf'))
 
 
+    def test_get_valid_moves(self):
+        """Test that get_valid_moves returns the correct list of moves."""
+        # For simple_interface, player is at (1,1) in "####\n#@.#\n####"
+        # Only 'right' is a valid move.
+        self.assertEqual(sorted(self.simple_interface.get_valid_moves()), sorted(['right']))
+
+        # For action_interface, player is at (1,1) in "##### \n#@$ .#\n##### "
+        # Valid move is 'right' (pushing a box). 'Down' is blocked by a wall.
+        self.assertEqual(sorted(self.action_interface.get_valid_moves()), sorted(['right']))
+
     def test_get_heuristic_score_no_boxes(self):
         """Test heuristic score when there are no boxes."""
         # Original board_str = "#####\n#.  #\n# @ #\n#####"
@@ -204,7 +214,7 @@ class TestGameInterface(unittest.TestCase):
         # Game state becomes: "## \n@.#\n## "
         # pretty_print_game_state uses len(rows[0]) for num_cols, so 3.
         board_string = "##\n@.#\n##"
-        game = BoxobanGame(board_string_input=board_string) # Use board_string_input
+        game = BoxobanGame(board_string)
         interface = GameInterface(game)
 
         expected_output_lines = [
