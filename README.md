@@ -36,3 +36,39 @@ The medium and hard datasets generation procedure is described in 'An investigat
 ## Disclaimers
 
 This is not an official Google product.
+
+## Python helpers
+
+The repository now ships with a light-weight Python helper that loads and manipulates individual puzzles. The `BoxobanGame` class lives in [`src/boxoban_mcp/game.py`](src/boxoban_mcp/game.py) and exposes the following features:
+
+* `BoxobanGame.from_string(...)` – load a level from a puzzle string.
+* `BoxobanGame.from_file(...)` – read a specific puzzle from one of the dataset files on disk.
+* `BoxobanGame.from_dataset(...)` – convenience loader that accepts the dataset hierarchy parameters (e.g. `BoxobanGame.from_dataset("medium", "train", "001", 12)`).
+* `valid_moves()` – compute which of the four cardinal moves (`up`, `down`, `left`, `right`) are legal in the current state.
+* `take_action(action)` – apply a move, returning `True` when the move was valid and `False` otherwise. Illegal actions leave the state unchanged.
+* `get_state()` – return a text representation of the current board, using `*` for boxes on goal tiles and `+` when the player stands on a goal.
+
+### Example
+
+```python
+from boxoban_mcp import BoxobanGame
+
+game = BoxobanGame.from_dataset("medium", "train", "001", 12)
+print("Before:")
+print(game.get_state())
+
+for action in game.valid_moves():
+    if game.take_action(action):
+        break
+
+print("After attempting the first valid move:")
+print(game.get_state())
+```
+
+### Running tests
+
+The project uses [pytest](https://docs.pytest.org/) for unit testing. With the [uv](https://github.com/astral-sh/uv) package manager installed you can run the test-suite via:
+
+```bash
+uv run pytest
+```
