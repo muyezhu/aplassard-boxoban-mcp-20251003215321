@@ -160,6 +160,15 @@ class GameInterface:
         """
         return self.calculate_greedy_score()
 
+    def get_valid_moves(self) -> list[str]:
+        """
+        Returns the list of valid moves for the current game state.
+        
+        Returns:
+            A list of valid move strings (e.g., ['up', 'down', 'left', 'right']).
+        """
+        return self.game.get_valid_moves()
+
     def pretty_print_game_state(self):
         game_state_str = self.game.get_game_state()
         if not game_state_str:
