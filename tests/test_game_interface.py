@@ -163,5 +163,59 @@ class TestGameInterface(unittest.TestCase):
         expected_dict_after = {"current_game_state": expected_state_after_move}
         self.assertEqual(self.simple_interface.return_game_state(), expected_dict_after)
 
+    def test_get_heuristic_score_no_boxes(self):
+        """Test get_heuristic_score method with no boxes on board (game solved)."""
+        self.assertEqual(self.simple_interface.get_heuristic_score(), 0)
+
+    def test_get_heuristic_score_one(self):
+        """Test get_heuristic_score method, one box, one move away from target."""
+        board = "#####\n#.$@#\n#####"
+        game = BoxobanGame.load_game_from_string(board)
+        interface = GameInterface(game)
+        self.assertEqual(interface.get_heuristic_score(), 1)
+
+    def test_get_heuristic_score_one_player_on_target(self):
+        """Test get_heuristic_score method, check recognized target with player in it."""
+        board = "#####\n#+$ #\n#####"
+        game = BoxobanGame.load_game_from_string(board)
+        interface = GameInterface(game)
+        self.assertEqual(interface.get_heuristic_score(), 1)
+
+    def test_get_heuristic_score_take_actions_box_on_target(self):
+        """Test get_heuristic_score method before and after moving box onto target."""
+        # Test board initially with box not on target
+        # Box at (1,2), Target at (1,4), distance = |1-1| + |2-4| = 2
+        self.assertEqual(self.action_interface.get_heuristic_score(), 2)
+        # Test after pushing box to target
+        self.action_interface.take_action('right')  # Push box from (1,2) to (1,3)
+        self.action_interface.take_action('right')  # Push box from (1,3) to (1,4) - on target
+        # Now box is on target, score should be 0
+        self.assertEqual(self.action_interface.get_heuristic_score(), 0)
+
+    def test_get_heuristic_score_multiple_boxes(self):
+        """Test get_heuristic_score with multiple boxes."""
+        board = "#######\n#. . .#\n#$ $ $#\n#     #\n#  @  #\n#######"
+        game = BoxobanGame.load_game_from_string(board)
+        interface = GameInterface(game)
+        # 3 boxes at (2,1), (2,3), (2,5) and 3 targets at (1,1), (1,3), (1,5)
+        self.assertEqual(interface.get_heuristic_score(), 3)
+
+    def test_get_heuristic_score_impossible_state(self):
+        """Test get_heuristic_score method when more boxes than targets."""
+        board = "#####\n#$$@#\n#. ##\n#####"
+        game = BoxobanGame.load_game_from_string(board)
+        interface = GameInterface(game)
+        # 2 boxes but only 1 target
+        self.assertEqual(interface.get_heuristic_score(), float('inf'))
+
+    def test_get_heuristic_score_complex(self):
+        """Test test_get_heuristic_score method, 3 boxes, non-trivial solution."""
+        board = "#######\n#. . .#\n# $ $ #\n# $   #\n#  @  #\n#######"
+        game = BoxobanGame.load_game_from_string(board)
+        interface = GameInterface(game)
+        score = interface.get_heuristic_score()
+        self.assertIsInstance(score, int)
+        self.assertGreater(score, 0)  # Should be positive since boxes aren't on goals
+
 if __name__ == '__main__':
     unittest.main()

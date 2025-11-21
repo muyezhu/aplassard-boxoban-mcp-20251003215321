@@ -85,11 +85,11 @@ class BoxobanGame:
             raise ValueError(f"No puzzle data found in file: {file_path}")
 
         found_puzzle_str = None
-        target_prefix_for_current_index = str(puzzle_index) + "\\n"
+        target_prefix_for_current_index = str(puzzle_index) + "\n"
 
         if len(parts) == 1:
             single_part = parts[0].strip()
-            first_line_of_part = single_part.split('\\n', 1)[0]
+            first_line_of_part = single_part.split('\n', 1)[0]
             is_raw_puzzle = not first_line_of_part.isdigit() # True if first line is not purely digits
 
             if puzzle_index == 0:
@@ -109,7 +109,7 @@ class BoxobanGame:
                     break
 
         if found_puzzle_str is None:
-            available_puzzle_headers = [p.strip().split('\\n',1)[0] for p in parts if p.strip()]
+            available_puzzle_headers = [p.strip().split('\n',1)[0] for p in parts if p.strip()]
             raise ValueError(
                 f"Puzzle with index {puzzle_index} (expected prefix '{target_prefix_for_current_index.strip()}') "
                 f"not found in {file_path}. File contains {len(parts)} part(s). "

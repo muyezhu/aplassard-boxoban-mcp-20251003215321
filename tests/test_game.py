@@ -9,32 +9,32 @@ def create_dummy_puzzle_file(filepath, content):
         f.write(content)
 
 # Sample board strings for testing
-SIMPLE_BOARD_STR = "####\\n#@.#\\n####" # Player, empty, target
+SIMPLE_BOARD_STR = "####\n#@.#\n####" # Player, empty, target
 # Corresponds to:
 # ####
 # #@.#
 # ####
 # Player at (1,1), Target at (1,2)
 
-BOARD_WITH_BOX_STR = "#####\\n#@$.#\\n#####" # Player, box, empty, target
+BOARD_WITH_BOX_STR = "#####\n#@$.#\n#####" # Player, box, empty, target
 # Corresponds to:
 # #####
 # #@$.#
 # #####
 # Player at (1,1), Box at (1,2), Target at (1,3)
 
-BOARD_FOR_PARAMS_STR = "#####\\n# $.#\\n# @ #\\n#####"
+BOARD_FOR_PARAMS_STR = "#####\n# $.#\n# @ #\n#####"
 # Corresponds to:
 # #####
 # # $.#
 # # @ #
 # #####
 
-SOLVED_BOARD_STR = "####\\n# *#\\n####" # Box on target
+SOLVED_BOARD_STR = "####\n# *#\n####" # Box on target
 # Player is not on this board, we'll need one with player too for some tests.
 # For is_solved, player position doesn't matter as much as box positions.
 # Let's make a solvable one where player is also present
-SOLVABLE_SETUP_STR = "#####\\n#@$ .#\\n#####" # P B E T
+SOLVABLE_SETUP_STR = "#####\n#@$ .#\n#####" # P B E T
 # Solved state for SOLVABLE_SETUP_STR after 'right' then 'right' (player pushes box to target)
 # Player will be at (1,2), Box at (1,3) on target
 # #####
@@ -53,14 +53,14 @@ SOLVABLE_SETUP_STR = "#####\\n#@$ .#\\n#####" # P B E T
 # Box new spot (1,3) is Box. Target status is tracked internally.
 # So state: # @*# is what get_game_state() should show.
 # Let's use:
-# Initial:   #####\\n#@$ .#\\n#####  (P(1,1), B(1,2), E(1,3), T(1,4)) -> wrong, T(1,4) is target
-# Let's use: #####\\n#@$.#\\n##### (P(1,1), B(1,2), Target(1,3))
+# Initial:   #####\n#@$ .#\n#####  (P(1,1), B(1,2), E(1,3), T(1,4)) -> wrong, T(1,4) is target
+# Let's use: #####\n#@$.#\n##### (P(1,1), B(1,2), Target(1,3))
 # Action: 'right'
 # Player moves to (1,2), Box to (1,3) (which is a target)
 # Expected board: self.board internal: [..., ['#',' ', '@', '$', '#'], ...] where (1,3) is target
-# Expected get_game_state: "#####\\n# @*#\\n#####"
+# Expected get_game_state: "#####\n# @*#\n#####"
 
-COMPLEX_BOARD_STR = "#######\\n#.@ # #\\n#$$ # #\\n# . # #\\n#######"
+COMPLEX_BOARD_STR = "#######\n#.@ # #\n#$$ # #\n# . # #\n#######"
 # Player (1,3) on Target (1,1)
 # Boxes (2,1), (2,2)
 # Targets (1,1), (3,1)
@@ -89,7 +89,7 @@ def test_load_game_from_string():
     assert game.get_game_state() == SIMPLE_BOARD_STR
 
 def test_load_game_from_string_player_on_target():
-    board_str = "####\\n#+.#\\n####" # Player on Target, Empty, Target
+    board_str = "####\n#+.#\n####" # Player on Target, Empty, Target
     # Expected internal: Player at (1,1), Target at (1,1) and (1,2)
     # Board: P .
     game = BoxobanGame.load_game_from_string(board_str)
@@ -100,14 +100,14 @@ def test_load_game_from_string_player_on_target():
     assert game.get_game_state() == board_str
 
 def test_load_game_from_string_box_on_target():
-    board_str = "####\\n#*.#\\n####" # Box on Target, Empty, Target
+    board_str = "####\n#*.#\n####" # Box on Target, Empty, Target
     # Expected internal: Box at (1,1), Target at (1,1) and (1,2)
     # Board: B .
     # Player is missing here. This should fail init or parsing.
     with pytest.raises(ValueError, match="Player .* not found"):
         BoxobanGame.load_game_from_string(board_str)
 
-    board_str_with_player = "####\\n#*@#\\n####" # Box on Target, Player
+    board_str_with_player = "####\n#*@#\n####" # Box on Target, Player
     game = BoxobanGame.load_game_from_string(board_str_with_player)
     assert game.player_pos == [1, 2]
     assert (1, 1) in game._targets # Box on target means (1,1) is a target
@@ -118,7 +118,7 @@ def test_load_game_from_string_box_on_target():
 
 @pytest.fixture
 def temp_puzzle_file(tmp_path):
-    file_content = "0\\n####\\n#@.#\\n####;1\\n#####\\n#@$.#\\n#####"
+    file_content = "0\n####\n#@.#\n####;1\n#####\n#@$.#\n#####"
     filepath = tmp_path / "test_puzzles.txt"
     create_dummy_puzzle_file(filepath, file_content)
     return filepath
@@ -126,27 +126,27 @@ def temp_puzzle_file(tmp_path):
 def test_load_game_from_file(temp_puzzle_file):
     game0 = BoxobanGame.load_game_from_file(temp_puzzle_file, puzzle_index=0)
     assert game0.player_pos == [1, 1]
-    assert game0.get_game_state() == "####\\n#@.#\\n####"
+    assert game0.get_game_state() == "####\n#@.#\n####"
 
     game1 = BoxobanGame.load_game_from_file(temp_puzzle_file, puzzle_index=1)
     assert game1.player_pos == [1, 1]
     assert game1.board[1][2] == BoxobanGame.BOX
     assert (1,3) in game1._targets
-    assert game1.get_game_state() == "#####\\n#@$.#\\n#####"
+    assert game1.get_game_state() == "#####\n#@$.#\n#####"
 
 def test_load_game_from_file_single_raw(tmp_path):
-    file_content = "####\\n#@.#\\n####" # Raw puzzle, no index/header
+    file_content = "####\n#@.#\n####" # Raw puzzle, no index/header
     filepath = tmp_path / "single_raw.txt"
-    create_dummy_puzzle_file(filepath, file_content) # content here uses \\n
+    create_dummy_puzzle_file(filepath, file_content) # content here uses \n
     game = BoxobanGame.load_game_from_file(filepath, puzzle_index=0)
-    assert game.get_game_state() == file_content # file_content here also needs to be \\n for the assert
+    assert game.get_game_state() == file_content # file_content here also needs to be \n for the assert
 
 def test_load_game_from_file_single_with_header(tmp_path):
-    file_content = "0\\n####\\n#@.#\\n####" # Puzzle with index 0 header
+    file_content = "0\n####\n#@.#\n####" # Puzzle with index 0 header
     filepath = tmp_path / "single_with_header.txt"
     create_dummy_puzzle_file(filepath, file_content)
     game = BoxobanGame.load_game_from_file(filepath, puzzle_index=0)
-    assert game.get_game_state() == "####\\n#@.#\\n####" # This one is already \\n
+    assert game.get_game_state() == "####\n#@.#\n####" # This one is already \n
 
     with pytest.raises(ValueError): # Expect error if asking for index 1 but only 0 is present
         BoxobanGame.load_game_from_file(filepath, puzzle_index=1)
@@ -165,8 +165,8 @@ def temp_puzzle_structure(tmp_path):
     full_dir = tmp_path / "puzzles" / difficulty / split
     os.makedirs(full_dir, exist_ok=True)
 
-    # BOARD_FOR_PARAMS_STR will now have \\n, so file_content is correct for the game's expected format
-    file_content = f"12\\n{BOARD_FOR_PARAMS_STR}"
+    # BOARD_FOR_PARAMS_STR will now have \n, so file_content is correct for the game's expected format
+    file_content = f"12\n{BOARD_FOR_PARAMS_STR}"
     filepath = full_dir / f"{puzzle_set_num_str}.txt"
     with open(filepath, 'w') as f:
         f.write(file_content)
@@ -192,18 +192,18 @@ def test_load_game_from_params(temp_puzzle_structure):
         os.chdir(original_cwd) # Important to change back
 
 def test_get_valid_moves_simple():
-    game = BoxobanGame.load_game_from_string("####\\n#@ #\\n####") # Player at (1,1)
+    game = BoxobanGame.load_game_from_string("####\n#@ #\n####") # Player at (1,1)
     # Can move right. Up, Down, Left are walls.
     assert sorted(game.get_valid_moves()) == sorted(['right'])
 
-    game_open = BoxobanGame.load_game_from_string("# #\\n @ \\n# #") # Player at (1,1) in 3x3 grid
+    game_open = BoxobanGame.load_game_from_string("# #\n @ \n# #") # Player at (1,1) in 3x3 grid
     # Board:
     # # #
     #  @
     # # #
     # Valid: up, down, left, right (all empty spaces around player)
     # Player pos: (1,1)
-    # Board representation: "# #\\n @ \\n# #" -> split: ["# #", " @ ", "# #"]
+    # Board representation: "# #\n @ \n# #" -> split: ["# #", " @ ", "# #"]
     # (0,0) (0,1) (0,2)
     # (1,0) (1,1) (1,2)
     # (2,0) (2,1) (2,2)
@@ -222,7 +222,7 @@ def test_get_valid_moves_simple():
     assert sorted(game_open.get_valid_moves()) == sorted(['up', 'down', 'left', 'right'])
 
 def test_get_valid_moves_wall():
-    game = BoxobanGame.load_game_from_string("###\\n#@#\\n###") # Player surrounded by walls
+    game = BoxobanGame.load_game_from_string("###\n#@#\n###") # Player surrounded by walls
     assert game.get_valid_moves() == []
 
 def test_get_valid_moves_push_box_empty_behind():
@@ -251,29 +251,29 @@ def test_get_valid_moves_push_box_wall_behind():
 
 
 def test_take_action_move_empty():
-    game = BoxobanGame.load_game_from_string("####\\n#@ #\\n####") # P(1,1) E(1,2)
+    game = BoxobanGame.load_game_from_string("####\n#@ #\n####") # P(1,1) E(1,2)
     assert game.take_action('right') is True
     assert game.player_pos == [1, 2]
     assert game.board[1][1] == BoxobanGame.EMPTY # Old player spot
     assert game.board[1][2] == BoxobanGame.PLAYER # New player spot
-    assert game.get_game_state() == "####\\n# @#\\n####"
+    assert game.get_game_state() == "####\n# @#\n####"
 
 def test_take_action_move_to_target():
-    game = BoxobanGame.load_game_from_string("####\\n#@.#\\n####") # P(1,1) T(1,2)
+    game = BoxobanGame.load_game_from_string("####\n#@.#\n####") # P(1,1) T(1,2)
     assert game.take_action('right') is True
     assert game.player_pos == [1, 2]
     assert game.board[1][1] == BoxobanGame.EMPTY # Old player spot
     assert game.board[1][2] == BoxobanGame.PLAYER # New player spot is player
     assert (1,2) in game._targets # (1,2) remains a target
-    assert game.get_game_state() == "####\\n# +#\\n####" # Player on Target
+    assert game.get_game_state() == "####\n# +#\n####" # Player on Target
 
 def test_take_action_move_from_target():
-    game = BoxobanGame.load_game_from_string("####\\n#+ #\\n####") # P on T(1,1), E(1,2)
+    game = BoxobanGame.load_game_from_string("####\n#+ #\n####") # P on T(1,1), E(1,2)
     assert game.take_action('right') is True
     assert game.player_pos == [1, 2]
     assert game.board[1][1] == BoxobanGame.TARGET # Old spot was target, becomes target again
     assert game.board[1][2] == BoxobanGame.PLAYER
-    assert game.get_game_state() == "####\\n#.@#\\n####"
+    assert game.get_game_state() == "####\n#.@#\n####"
 
 
 def test_take_action_push_box():
@@ -319,10 +319,10 @@ def test_take_action_push_box_from_target():
 
 
 def test_take_action_invalid_move_wall():
-    game = BoxobanGame.load_game_from_string("####\\n#@##\\n####") # P(1,1) W(1,2)
+    game = BoxobanGame.load_game_from_string("####\n#@##\n####") # P(1,1) W(1,2)
     assert game.take_action('right') is False
     assert game.player_pos == [1, 1] # Position unchanged
-    assert game.get_game_state() == "####\\n#@##\\n####" # State unchanged
+    assert game.get_game_state() == "####\n#@##\n####" # State unchanged
 
 def test_take_action_invalid_push_wall():
     game = BoxobanGame.load_game_from_string("#@$#") # P B W
@@ -333,28 +333,28 @@ def test_take_action_invalid_push_wall():
 
 def test_is_solved():
     # Solved: Box on Target, Player elsewhere
-    game1 = BoxobanGame.load_game_from_string("####\\n#@*#\\n####") # P(1,1), B(1,2)onT(1,2)
+    game1 = BoxobanGame.load_game_from_string("####\n#@*#\n####") # P(1,1), B(1,2)onT(1,2)
     assert game1.is_solved() is True
 
     # Solved: Player on Target, Box on Target
-    game2 = BoxobanGame.load_game_from_string("####\\n#+*#\\n####") # P(1,1)onT, B(1,2)onT
+    game2 = BoxobanGame.load_game_from_string("####\n#+*#\n####") # P(1,1)onT, B(1,2)onT
     # This assumes one box, one target. If player is on a target, it's not "unsolved"
     # is_solved condition: all targets must have boxes. Player position does not make it unsolved.
     # In game2, (1,1) is a target, but has player. (1,2) is a target, has box.
     # If (1,1) is the *only* target, then game2 is not solved.
     # If (1,1) and (1,2) are targets, and there is only one box (at 1,2), then (1,1) is not covered by a box.
     # Let's refine what SOLVED_BOARD_STR means for _targets.
-    # "####\\n#+*#\\n####" -> P at (1,1) on T(1,1). B at (1,2) on T(1,2).
+    # "####\n#+*#\n####" -> P at (1,1) on T(1,1). B at (1,2) on T(1,2).
     # _targets = {(1,1), (1,2)}. board[1][1]=PLAYER, board[1][2]=BOX.
     # Target (1,1) does not have a box. So, not solved.
     assert game2.is_solved() is False
 
     # All targets covered by boxes
-    game3_str = "#*#\\n#*#" # Two boxes on two targets. Player is missing.
+    game3_str = "#*#\n#*#" # Two boxes on two targets. Player is missing.
     with pytest.raises(ValueError): # No player
         BoxobanGame.load_game_from_string(game3_str)
 
-    game3_ok_str = "#*@\\n#*#" # Two B on T, one P
+    game3_ok_str = "#*@\n#*#" # Two B on T, one P
     game3 = BoxobanGame.load_game_from_string(game3_ok_str)
     # Targets: (0,1), (1,1). Boxes at (0,1), (1,1). Player at (0,2)
     assert game3.is_solved() is True
@@ -362,11 +362,11 @@ def test_is_solved():
 
 def test_is_not_solved():
     # Box not on target
-    game = BoxobanGame.load_game_from_string("####\\n#@$.#\\n####") # P B T
+    game = BoxobanGame.load_game_from_string("####\n#@$.#\n####") # P B T
     assert game.is_solved() is False
 
     # Target is empty
-    game2 = BoxobanGame.load_game_from_string("####\\n#@ .#\\n####") # P E T
+    game2 = BoxobanGame.load_game_from_string("####\n#@ .#\n####") # P E T
     assert game2.is_solved() is False
 
     # Player on a target, but another target is empty
@@ -389,7 +389,7 @@ def test_full_game_sequence_solve():
     # #####
     # #@$.#
     # #####
-    game = BoxobanGame.load_game_from_string("#####\\n#@$.#\\n#####")
+    game = BoxobanGame.load_game_from_string("#####\n#@$.#\n#####")
     assert game.is_solved() is False
 
     # Action: 'right' (Player pushes Box onto Target)
@@ -402,5 +402,5 @@ def test_full_game_sequence_solve():
     assert game.player_pos == [1, 2]
     assert game.board[1][3] == BoxobanGame.BOX # Box is on target square (1,3)
     assert (1,3) in game._targets
-    assert game.get_game_state() == "#####\\n# @*#\\n#####"
+    assert game.get_game_state() == "#####\n# @*#\n#####"
     assert game.is_solved() is True
