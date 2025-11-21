@@ -225,9 +225,9 @@ class BoxobanGame:
             # self.player_pos is also a tuple.
             temp_board = self.board.copy() # Use NumPy's copy method for arrays
 
-            simulated_board, _ = self._simulate_move_on_temp_board(temp_board, self.player_pos, move_name)
+            simulated_board, simulated_plater_pos = self._simulate_move_on_temp_board(temp_board, self.player_pos, move_name)
 
-            is_resulting_deadlock = self._is_deadlock(simulated_board)
+            is_resulting_deadlock = not self._can_solve(simulated_board, simulated_plater_pos)
             if not is_resulting_deadlock:
                 final_valid_moves.append(move_name)
 
@@ -273,108 +273,65 @@ class BoxobanGame:
         return True
 
     def is_solved(self):
+        return self._board_is_solved(self.board)
+
+    def _board_is_solved(self, board: np.ndarray):
         # Condition 1: All targets must be covered by boxes.
         for tr, tc in self._targets:
-            if self.board[tr, tc] != self.ORD_BOX: # Compare with ORD_BOX
+            if board[tr, tc] != self.ORD_BOX: # Compare with ORD_BOX
                 return False
 
         # Condition 2: No boxes should be on non-target squares.
-        for r_idx in range(self.board.shape[0]):
-            for c_idx in range(self.board.shape[1]):
-                if self.board[r_idx, c_idx] == self.ORD_BOX and (r_idx, c_idx) not in self._targets:
+        for r_idx in range(board.shape[0]):
+            for c_idx in range(board.shape[1]):
+                if board[r_idx, c_idx] == self.ORD_BOX and (r_idx, c_idx) not in self._targets:
                     return False # A box is on a non-target square
         return True
 
-    def _is_deadlock(self, board: np.ndarray): # board parameter is a NumPy array
-        # Helper function to check if a position is a wall
-        def is_wall(r, c):
-            # Check array bounds first
-            if not (0 <= r < board.shape[0] and 0 <= c < board.shape[1]):
-                return True # Out of bounds is like a wall
-            return board[r, c] == self.ORD_WALL # Compare with ORD_WALL
+    def _can_solve(self, temp_board: np.ndarray, temp_player_pos: tuple[int, int]):
+        checked_states = set()
+        pending_states = dict()
+        pending_states[temp_board.data.tobytes()] = (temp_board, temp_player_pos)
+        while pending_states:
+            k, (board, player_pos) = pending_states.popitem()
+            if self._board_is_solved(board):
+                return True
+            checked_states.add(k)
+            for move_name in self._get_legal_moves(board, player_pos):
+                new_board, new_player_pos = self._simulate_move_on_temp_board(board.copy(), player_pos, move_name)
+                if new_board.data.tobytes() not in checked_states:
+                    pending_states[new_board.data.tobytes()] = (new_board, new_player_pos)
 
-        for r in range(board.shape[0]):
-            for c in range(board.shape[1]):
-                if board[r, c] == self.ORD_BOX: # Compare with ORD_BOX
-                    # If the box is on a target, it's not a deadlock from this box's perspective
-                    if (r, c) in self._targets:
-                        continue
-
-                    # Simple Corner Deadlock: Box in a corner formed by two walls
-                    # Check corners: (Up, Left), (Up, Right), (Down, Left), (Down, Right)
-                    if (is_wall(r - 1, c) and is_wall(r, c - 1)) or \
-                       (is_wall(r - 1, c) and is_wall(r, c + 1)) or \
-                       (is_wall(r + 1, c) and is_wall(r, c - 1)) or \
-                       (is_wall(r + 1, c) and is_wall(r, c + 1)):
-                        # This is a simple corner, and the box is not on a target.
-                        return True
-
-                    # Frozen Against a Wall Deadlock
-                    height = board.shape[0]
-                    width = board.shape[1]
-
-                    # Rule 1: Vertical Wall Freeze (North or South wall)
-                    if is_wall(r - 1, c) or is_wall(r + 1, c): # Box is against a North or South wall
-                        can_move_out_vertical = False
-                        # Scan Left
-                        temp_c = c
-                        while temp_c - 1 >= 0 and board[r, temp_c - 1] != self.ORD_WALL:
-                            if (r, temp_c - 1) in self._targets:
-                                can_move_out_vertical = True; break
-                            if board[r, temp_c - 1] == self.ORD_BOX: # Blocked by another box
-                                break
-                            temp_c -= 1
-
-                        if not can_move_out_vertical:
-                            # Scan Right
-                            temp_c = c
-                            while temp_c + 1 < width and board[r, temp_c + 1] != self.ORD_WALL:
-                                if (r, temp_c + 1) in self._targets:
-                                    can_move_out_vertical = True; break
-                                if board[r, temp_c + 1] == self.ORD_BOX: # Blocked by another box
-                                    break
-                                temp_c += 1
-
-                        if not can_move_out_vertical:
-                            return True # Deadlock: Frozen against N/S wall
-
-                    # Rule 2: Horizontal Wall Freeze (West or East wall)
-                    if is_wall(r, c - 1) or is_wall(r, c + 1): # Box is against a West or East wall
-                        can_move_out_horizontal = False
-                        # Scan Up
-                        temp_r = r
-                        while temp_r - 1 >= 0 and board[temp_r - 1, c] != self.ORD_WALL:
-                            if (temp_r - 1, c) in self._targets:
-                                can_move_out_horizontal = True; break
-                            if board[temp_r - 1, c] == self.ORD_BOX: # Blocked by another box
-                                break
-                            temp_r -= 1
-
-                        if not can_move_out_horizontal:
-                            # Scan Down
-                            temp_r = r
-                            while temp_r + 1 < height and board[temp_r + 1, c] != self.ORD_WALL:
-                                if (temp_r + 1, c) in self._targets:
-                                    can_move_out_horizontal = True; break
-                                if board[temp_r + 1, c] == self.ORD_BOX: # Blocked by another box
-                                    break
-                                temp_r += 1
-
-                        if not can_move_out_horizontal:
-                            return True # Deadlock: Frozen against E/W wall
-
-                    # 2x2 Box Deadlock
-                    # Current position (r,c) is a box. Check its neighbors.
-                    # Need to ensure neighbors are within bounds before checking type.
-                    if (r + 1 < height and c + 1 < width and # Check bounds for all 4 cells
-                        board[r, c+1] == self.ORD_BOX and    # Box to the right
-                        board[r+1, c] == self.ORD_BOX and    # Box below
-                        board[r+1, c+1] == self.ORD_BOX):   # Box diagonally down-right
-                        # Found a 2x2 group of boxes.
-                        # If any of these 4 boxes is NOT on a target, it's a deadlock.
-                        if not ((r,c) in self._targets and \
-                                (r,c+1) in self._targets and \
-                                (r+1,c) in self._targets and \
-                                (r+1,c+1) in self._targets):
-                            return True
         return False
+
+    def _get_legal_moves(self, board, player_pos):
+        candidate_moves = []
+        r_player, c_player = player_pos # player_pos is now a tuple (r,c)
+
+        for move_name, (dr, dc) in self.ACTION_MAP.items():
+            nr, nc = r_player + dr, c_player + dc
+
+            # Check boundaries for player's new position
+            if not (0 <= nr < board.shape[0] and 0 <= nc < board.shape[1]):
+                continue
+
+            char_at_new_pos_ord = board[nr, nc]
+
+            if char_at_new_pos_ord == self.ORD_WALL:
+                continue
+            elif char_at_new_pos_ord == self.ORD_BOX:
+                # Check boundaries and content for box's new position (one step further)
+                bnr, bnc = nr + dr, nc + dc
+                if not (0 <= bnr < board.shape[0] and 0 <= bnc < board.shape[1]):
+                    continue
+
+                char_behind_box_ord = board[bnr, bnc]
+                if char_behind_box_ord == self.ORD_WALL or char_behind_box_ord == self.ORD_BOX or char_behind_box_ord == self.ORD_BOX_ON_TARGET:
+                    continue
+
+            candidate_moves.append(move_name)
+        return candidate_moves
+
+    def _is_deadlock(self, board: np.ndarray):
+        player_coords = np.where(board == self.ORD_PLAYER)
+        return not self._can_solve(board, (player_coords[0][0], player_coords[1][0]))

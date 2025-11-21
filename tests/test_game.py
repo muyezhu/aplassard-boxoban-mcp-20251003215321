@@ -702,11 +702,12 @@ class TestDeadlockDetection(unittest.TestCase):
         game = BoxobanGame.load_game_from_file("tests/data/dl_2x2_all_goals.txt")
         self.assertFalse(game._is_deadlock(game.board))
 
-    def test_2x2_box_deadlock_some_goals(self):
+    def test_2x2_box_deadlock_some_goals_1(self):
         # Original board_string = "#####\\n#*$@#\n#$$ #\n# ..#\n#####"
         game_orig_some_goals = BoxobanGame.load_game_from_file("tests/data/dl_2x2_some_goals_1.txt")
-        self.assertFalse(game_orig_some_goals._is_deadlock(game_orig_some_goals.board), "This may need fixing in game logic if a 2x2 with any non-goal box is a deadlock")
+        self.assertTrue(game_orig_some_goals._is_deadlock(game_orig_some_goals.board), "This may need fixing in game logic if a 2x2 with any non-goal box is a deadlock")
 
+    def test_2x2_box_deadlock_some_goals_2(self):
         # Original board_2x2_TL_not_goal = "#####\\n#$$@#\n#** #\n# . #\n#####"
         game_tl_not_goal = BoxobanGame.load_game_from_file("tests/data/dl_2x2_some_goals_2.txt")
         self.assertTrue(game_tl_not_goal._is_deadlock(game_tl_not_goal.board))
@@ -717,9 +718,17 @@ class TestDeadlockDetection(unittest.TestCase):
         game = BoxobanGame.load_game_from_file("tests/data/gvm_prevents_corner_deadlock.txt")
         self.assertNotIn('right', game.get_valid_moves())
 
+    def test_gvm_allows_push_around_corner(self):
+        game = BoxobanGame.load_game_from_file("tests/data/gvm_allows_push_around_corner.txt")
+        self.assertSetEqual(set(['left', 'right']), set(game.get_valid_moves()))
+
     def test_gvm_allows_safe_push_to_goal(self):
         game = BoxobanGame.load_game_from_file("tests/data/gvm_allows_safe_push_to_goal.txt")
         self.assertIn('right', game.get_valid_moves())
+
+    def test_gvm_allows_surrounded_by_boxes(self):
+        game = BoxobanGame.load_game_from_file("tests/data/gvm_allows_surrounded_by_boxes.txt")
+        self.assertSetEqual(set(['up', 'down', 'left', 'right']), set(game.get_valid_moves()))
 
     def test_gvm_prevents_frozen_wall_deadlock(self):
         game = BoxobanGame.load_game_from_file("tests/data/gvm_prevents_frozen_wall_deadlock.txt")
