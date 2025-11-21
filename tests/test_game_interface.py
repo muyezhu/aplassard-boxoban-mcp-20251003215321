@@ -225,5 +225,40 @@ class TestGameInterface(unittest.TestCase):
         captured_output = stdout_capture.getvalue()
         self.assertEqual(captured_output, expected_output)
 
+    def test_get_valid_moves_simple(self):
+        """Test get_valid_moves returns a list of valid moves."""
+        # For simple_board.txt: "####\n#@.#\n####"
+        # Player at (1,1) can only move right to the target position
+        valid_moves = self.simple_interface.get_valid_moves()
+
+        # Should return a list
+        self.assertIsInstance(valid_moves, list)
+        # Player can only move right (walls on up, down, left)
+        self.assertEqual(valid_moves, ['right'])
+
+    def test_get_valid_moves_after_action(self):
+        """Test get_valid_moves updates after taking an action."""
+        # Initial state from simple_board.txt: "####\n#@.#\n####"
+        # After moving right: "####\n# +#\n####"
+        self.simple_interface.take_action('right')
+
+        valid_moves = self.simple_interface.get_valid_moves()
+
+        # Now player is at (1,2), can only move left back to empty space
+        self.assertEqual(valid_moves, ['left'])
+
+    def test_get_valid_moves_with_box(self):
+        """Test get_valid_moves with a board containing a box."""
+        # Using action_game from solvable_setup.txt: "#####\n#@$ .#\n#####"
+        # Player at (1,1), box at (1,2), empty at (1,3), target at (1,4)
+        valid_moves = self.action_interface.get_valid_moves()
+
+        # Should return a list
+        self.assertIsInstance(valid_moves, list)
+        # Player can move right (pushing box to empty space)
+        # Cannot move up, down (walls), or left (wall)
+        self.assertIn('right', valid_moves)
+        self.assertEqual(len(valid_moves), 1)
+
 if __name__ == '__main__':
     unittest.main()
